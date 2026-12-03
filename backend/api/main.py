@@ -9,6 +9,7 @@ from sqlalchemy import inspect, text
 from pypdf import PdfReader
 from apscheduler.schedulers.background import BackgroundScheduler
 import httpx
+import cloudinary
 from api.auth.routes import router as auth_router
 from api.database import Base, engine
 from api import models  # noqa: F401
