@@ -110,10 +110,11 @@ export const usePostStore = create<PostStore>((set) => ({
 		try {
 			const formData = new FormData()
 			formData.append('file', imageFile)
-			const token = useAuthStore.getState().token
+			const token = useAuthStore.getState().token ?? localStorage.getItem('julia_access_token')
+			if (!token) throw new Error('Sign in again before uploading an image.')
 			const response = await fetch(`${API_URL}/posts/image-upload`, {
 				method: 'POST',
-				headers: token ? { Authorization: `Bearer ${token}` } : {},
+				headers: { Authorization: `Bearer ${token}` },
 				body: formData,
 			})
 			const data: unknown = await response.json().catch(() => null)
