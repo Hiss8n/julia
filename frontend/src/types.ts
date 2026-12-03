@@ -38,7 +38,7 @@ export type BulletinPost = {
 	title: string
 	summary: string
 	published: string
-	image: string
+	image_url: string
 	imageAlt: string
 	paragraphs: string[]
 	isCommunityPost?: boolean

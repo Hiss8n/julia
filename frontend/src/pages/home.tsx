@@ -16,7 +16,7 @@ import { usePostStore } from '../store/postStore'
 		title: 'What to expect from community support services this week',
 		summary: 'A sample bulletin about legal information, referrals and practical support available to displaced families in Kakuma.',
 		published: '2 hours ago',
-		image: 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=1400&q=85',
+		image_url: 'https://images.unsplash.com/photo-1488521787991-ed7bbaae773c?auto=format&fit=crop&w=1400&q=85',
 		imageAlt: 'Children taking part in a community learning activity',
 		paragraphs: [
 			'This sample update brings together the kinds of practical information a community bulletin can share: where to ask questions, how referrals work and what to bring when seeking support.',
@@ -34,7 +34,7 @@ import { usePostStore } from '../store/postStore'
 		title: 'Youth activities: a sample weekly community notice',
 		summary: 'A sample post format for sharing youth activity times, age groups and registration information.',
 		published: 'Yesterday',
-		image: 'https://images.unsplash.com/photo-1529390079861-591de354faf5?auto=format&fit=crop&w=1000&q=85',
+		image_url: 'https://images.unsplash.com/photo-1529390079861-591de354faf5?auto=format&fit=crop&w=1000&q=85',
 		imageAlt: 'Young people gathered for a group activity',
 		paragraphs: [
 			'Youth programmes are easier to access when notices clearly explain who can attend, where activities take place and how to register.',
@@ -147,11 +147,11 @@ export default function HomePage() {
 					<label className="bulletin-search"><span aria-hidden="true">⌕</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search updates" aria-label="Search updates" /></label>
 				</section>
 
-				{featuredPost && showFeature && <section className="lead-story" aria-label="Featured update">
-					<Link className="lead-image-link" to={`/posts/${featuredPost.id}`} aria-label={`Read ${featuredPost.title}`}>
-						<img className="lead-image" src={featuredPost.image} alt={featuredPost.imageAlt} />
+				{featuredPost && showFeature && <section className={`lead-story${featuredPost.image_url?.trim() ? '' : ' lead-story-no-image'}`} aria-label="Featured update">
+					{featuredPost.image_url?.trim() && <Link className="lead-image-link" to={`/posts/${featuredPost.id}`} aria-label={`Read ${featuredPost.title}`}>
+						<img className="lead-image" src={featuredPost.image_url} alt={featuredPost.imageAlt} />
 						<span className="image-caption">KAKUMA <span>•</span> COMMUNITY LIFE</span>
-					</Link>
+					</Link>}
 					<div className="lead-copy">
 						<div className="post-meta"><OrganizationMark post={featuredPost} /><span>{featuredPost.organization}</span><i>•</i><span>{featuredPost.category}</span></div>
 						<p className="lead-label">FEATURED UPDATE</p>
@@ -176,7 +176,7 @@ export default function HomePage() {
 					{postsLoading && allPosts.length === 0 && <p className="no-stories" role="status">Loading updates…</p>}
 					{filteredPosts.length > 0 ? <div className="story-grid">
 						{filteredPosts.map((post, index) => <article className={`story-card story-card-${index + 1}`} key={post.id}>
-							<Link className="story-image-link" to={`/posts/${post.id}`} tabIndex={-1} aria-hidden="true"><img src={post.image} alt="" loading="lazy" /></Link>
+							{post.image_url?.trim() && <Link className="story-image-link" to={`/posts/${post.id}`} tabIndex={-1} aria-hidden="true"><img src={post.image_url} alt="" loading="lazy" /></Link>}
 							<div className="story-card-copy">
 								<div className="post-meta"><OrganizationMark post={post} /><span>{post.organization}</span><i>•</i><span>{post.category}</span></div>
 								<h3><Link to={`/posts/${post.id}`}>{post.title}</Link></h3>

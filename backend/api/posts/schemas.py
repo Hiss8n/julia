@@ -8,7 +8,7 @@ class PostCreate(BaseModel):
 	title: str = Field(min_length=1, max_length=200)
 	summary: str
 	published: str = Field(min_length=1, max_length=100)
-	image: str
+	image_url: str = Field(validation_alias=AliasChoices("image_url", "image"))
 	image_alt: str = Field(validation_alias=AliasChoices("image_alt", "imageAlt"))
 	paragraphs: list[str] = Field(default_factory=list)
 
@@ -21,7 +21,7 @@ class PostUpdate(BaseModel):
 	title: str | None = Field(default=None, min_length=1, max_length=200)
 	summary: str | None = None
 	published: str | None = Field(default=None, min_length=1, max_length=100)
-	image: str | None = None
+	image_url: str | None = Field(default=None, validation_alias=AliasChoices("image_url", "image"))
 	image_alt: str | None = Field(
 		default=None,
 		validation_alias=AliasChoices("image_alt", "imageAlt"),
@@ -40,6 +40,6 @@ class PostResponse(BaseModel):
 	title: str
 	summary: str
 	published: str
-	image: str
+	image_url: str
 	image_alt: str = Field(serialization_alias="imageAlt")
 	paragraphs: list[str]

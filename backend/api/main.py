@@ -20,12 +20,21 @@ from pinecone import Pinecone, TextQuery
 
 load_dotenv()
 
+cloudinary.config(
+    cloud_name=os.getenv("CLOUDINARY_CLOUD_NAME"),
+    api_key=os.getenv("CLOUDINARY_API_KEY"),
+    api_secret=os.getenv("CLOUDINARY_API_SECRET"),
+    secure=True,
+)
+
 COHERE=os.getenv("COHERE") 
+
 PINECONE_API_KEY=os.getenv("PINECONE_API_KEY")
 PINECONE_INDEX = os.getenv("PINECONE_INDEX", "julia-kakuma")
 PINECONE_TEXT_FIELD = os.getenv("PINECONE_TEXT_FIELD", "chunk_text")
 PINECONE_NAMESPACE = os.getenv("PINECONE_NAMESPACE", "default")
 FRONTEND_URL=os.getenv("FRONTEND_URL")
+
 
 pc = Pinecone(api_key=PINECONE_API_KEY)
 index = pc.Index(PINECONE_INDEX)
@@ -97,6 +106,7 @@ async def health():
         "name":"Hi mama",
         "status":"good!"
     }
+
 
 @app.post("/upload")
 async def upload_pdf(file: UploadFile = File(...), user: User = Depends(get_current_user)):
@@ -184,6 +194,8 @@ def chat(req:chatQuery):
     #print(f"ret{retrieved_context}")
    
     user_prompt = f"Context:\n{retrieved_context}\n\nQuestion: {req.message}"
+
+
     response = co.chat(
         model="command-a-plus-05-2026",
         messages=[

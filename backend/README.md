@@ -19,9 +19,12 @@ PINECONE_API_KEY=your_pinecone_api_key
 PINECONE_INDEX=your_pinecone_index_name
 PINECONE_TEXT_FIELD=chunk_text
 PINECONE_NAMESPACE=default
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_cloudinary_api_key
+CLOUDINARY_API_SECRET=your_cloudinary_api_secret
 ```
 
-The application reads these values when it starts. The configured index must have a text field with integrated embedding enabled; `PINECONE_TEXT_FIELD` must match that field (the current index uses `chunk_text`). Pinecone embeds uploaded pages and search queries using the index's configured model. Do not commit `.env` or put secret values in source control.
+The application reads these values when it starts. The configured index must have a text field with integrated embedding enabled; `PINECONE_TEXT_FIELD` must match that field (the current index uses `chunk_text`). Pinecone embeds uploaded pages and search queries using the index's configured model. Cloudinary credentials are used by the authenticated image upload endpoint; the API secret stays on the backend. Do not commit `.env` or put secret values in source control.
 
 Authentication configuration:
 
@@ -137,6 +140,18 @@ Response:
 }
 ```
 
+### `POST /posts/image-upload`
+
+Uploads an image as authenticated `multipart/form-data` using the field name `file`. Images must be no larger than 5 MB. The backend signs the request with the Cloudinary credentials and returns the hosted URL:
+
+```json
+{
+	"image_url": "https://res.cloudinary.com/..."
+}
+```
+
+The post create and update endpoints store this URL in `image_url`, which is returned with the post and used by the frontend to render the image. Apply `migrations/0008_post_image_url.sql` to existing databases before deploying the schema change; it renames the old `image` column and preserves its values.
+
 ## Deploy to Vercel
 
 The included `vercel.json` configures `api/main.py` as a Python serverless function and routes incoming paths to the FastAPI application. Deploy this backend as its own Vercel project with the **Root Directory** set to `backend`.
@@ -144,7 +159,7 @@ The included `vercel.json` configures `api/main.py` as a Python serverless funct
 ### Vercel Dashboard
 
 1. Import the repository into Vercel and select the `backend` directory as the project root.
-2. In the project settings, add these environment variables for the deployments you plan to use: `COHERE`, `PINECONE_API_KEY`, `PINECONE_INDEX`, `PINECONE_TEXT_FIELD`, `PINECONE_NAMESPACE`, `DATABASE_URL`, and `AUTH_SECRET_KEY`.
+2. In the project settings, add these environment variables for the deployments you plan to use: `COHERE`, `PINECONE_API_KEY`, `PINECONE_INDEX`, `PINECONE_TEXT_FIELD`, `PINECONE_NAMESPACE`, `DATABASE_URL`, `AUTH_SECRET_KEY`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET`.
 3. Keep the framework preset as **Other**. The Vercel Python builder uses `vercel.json` and `requirements.txt`; no separate build command is needed.
 4. Deploy the project. After deployment, check the deployment URL at `/` and open `/docs` to inspect the API.
 

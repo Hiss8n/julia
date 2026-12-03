@@ -55,7 +55,7 @@ class Post(Base):
     title = Column(String(200), nullable=False)
     summary = Column(Text, nullable=False)
     published = Column(String(100), nullable=False)
-    image = Column(Text, nullable=False)
+    image_url = Column(Text, nullable=False)
     image_alt = Column(Text, nullable=False)
     paragraphs = Column(JSON, nullable=False, default=list)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)

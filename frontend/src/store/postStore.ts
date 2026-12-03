@@ -10,6 +10,10 @@ type PdfUploadResponse = {
 	chunks_stored: number
 }
 
+type ImageUploadResponse = {
+	image_url: string
+}
+
 type PostStore = {
 	posts: BulletinPost[]
 	isLoading: boolean
@@ -17,6 +21,7 @@ type PostStore = {
 	getPosts: () => Promise<BulletinPost[]>
 	getPost: (postId: BulletinPost['id']) => Promise<BulletinPost>
 	createPost: (post: BulletinPost) => Promise<BulletinPost>
+	uploadImage: (imageFile: File) => Promise<ImageUploadResponse>
 	uploadPdf: (pdfFile: File) => Promise<PdfUploadResponse>
 	updatePost: (
 		postId: BulletinPost['id'],
@@ -93,6 +98,30 @@ export const usePostStore = create<PostStore>((set) => ({
 			})
 			set((state) => ({ posts: [createdPost, ...state.posts.filter((item) => item.id !== createdPost.id)] }))
 			return createdPost
+		} catch (error) {
+			setRequestError(set, error)
+			throw error
+		} finally {
+			set({ isLoading: false })
+		}
+	},
+	uploadImage: async (imageFile) => {
+		set({ isLoading: true, error: null })
+		try {
+			const formData = new FormData()
+			formData.append('file', imageFile)
+			const token = useAuthStore.getState().token
+			const response = await fetch(`${API_URL}/posts/image-upload`, {
+				method: 'POST',
+				headers: token ? { Authorization: `Bearer ${token}` } : {},
+				body: formData,
+			})
+			const data: unknown = await response.json().catch(() => null)
+			if (!response.ok) {
+				const detail = typeof data === 'object' && data !== null && 'detail' in data ? data.detail : undefined
+				throw new Error(typeof detail === 'string' ? detail : 'Image upload failed')
+			}
+			return data as ImageUploadResponse
 		} catch (error) {
 			setRequestError(set, error)
 			throw error

@@ -198,6 +198,7 @@ button, textarea { font: inherit; }
 .compose-actions button:hover { background: #304951; }
 .compose-actions button span { color: #ff8475; font-size: 17px; }
 .compose-pdf-field input[type="file"] { padding: 9px; background: #eeede6; font-size: 11px; }
+.compose-image-preview { max-width: 100%; max-height: 260px; align-self: flex-start; object-fit: contain; }
 .compose-file-name { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #35434a; font-size: 11px; font-weight: 500; overflow-wrap: anywhere; }
 .compose-file-name button { flex: 0 0 auto; border: 0; padding: 4px 0; background: transparent; color: #a63e34; font-size: 10px; font-weight: 700; cursor: pointer; }
 .org-account-page { min-height: 100vh; display: grid; place-items: center; padding: 52px 24px; background: radial-gradient(ellipse at 12% 8%, #d7eff0 0, transparent 34%), #f1f0eb; color: #20313a; }
@@ -305,6 +306,7 @@ button, textarea { font: inherit; }
 .bulletin-search input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: #20313a; font-size: 12px; }
 .bulletin-search input::placeholder { color: #858986; }
 .lead-story { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(280px, .85fr); min-height: 350px; border-top: 3px solid #20313a; border-bottom: 1px solid #d5d3c9; }
+.lead-story-no-image { grid-template-columns: minmax(0, 1fr); min-height: 0; }
 .lead-image-link { position: relative; min-height: 350px; overflow: hidden; background: #d6d5cd; }
 .lead-image { width: 100%; height: 100%; position: absolute; inset: 0; object-fit: cover; }
 .image-caption { position: absolute; left: 14px; bottom: 14px; padding: 7px 9px; background: #20313ad9; color: white; font-size: 8px; font-weight: 700; letter-spacing: 1px; }

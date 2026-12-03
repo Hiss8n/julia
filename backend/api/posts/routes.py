@@ -1,4 +1,9 @@
-from fastapi import APIRouter, Depends, HTTPException, Response, status
+import hashlib
+import os
+import time
+
+import httpx
+from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
@@ -13,6 +18,7 @@ from api.messages import send_upload_notification
 
 router = APIRouter(prefix="/posts", tags=["posts"])
 bearer_scheme = HTTPBearer(auto_error=False)
+MAX_IMAGE_SIZE = 5 * 1024 * 1024
 
 
 def get_current_user(
@@ -55,6 +61,52 @@ def _serialize_post(post, user: User | None) -> PostResponse:
 	response = PostResponse.model_validate(post)
 	response.can_edit = bool(user and post.created_by_id == user.id)
 	return response
+
+
+@router.post("/image-upload")
+async def upload_post_image(
+	file: UploadFile = File(...),
+	user: User = Depends(get_current_user),
+):
+	if user.organisation is None:
+		raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="An organization is required to upload images.")
+	if not file.content_type or not file.content_type.startswith("image/"):
+		raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="File must be an image.")
+
+	contents = await file.read(MAX_IMAGE_SIZE + 1)
+	if len(contents) > MAX_IMAGE_SIZE:
+		raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Image must be no larger than 5 MB.")
+
+	cloud_name = os.getenv("CLOUDINARY_CLOUD_NAME")
+	api_key = os.getenv("CLOUDINARY_API_KEY")
+	api_secret = os.getenv("CLOUDINARY_API_SECRET")
+	if not all((cloud_name, api_key, api_secret)):
+		raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Image uploads are not configured.")
+
+	timestamp = int(time.time())
+	folder = "julia/posts"
+	params = f"folder={folder}&timestamp={timestamp}"
+	signature = hashlib.sha1(f"{params}{api_secret}".encode()).hexdigest()
+	upload_url = f"https://api.cloudinary.com/v1_1/{cloud_name}/image/upload"
+	try:
+		async with httpx.AsyncClient(timeout=30) as client:
+			response = await client.post(
+				upload_url,
+				data={"api_key": api_key, "timestamp": timestamp, "folder": folder, "signature": signature},
+				files={"file": (file.filename or "post-image", contents, file.content_type)},
+			)
+	except httpx.RequestError as error:
+		raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Image upload service is unavailable.") from error
+
+	if not response.is_success:
+		raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Image upload failed.")
+	try:
+		image_url = response.json().get("secure_url")
+	except ValueError:
+		image_url = None
+	if not isinstance(image_url, str) or not image_url.startswith("https://"):
+		raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail="Image upload service returned an invalid URL.")
+	return {"image_url": image_url}
 
 
 @router.get("/", response_model=list[PostResponse])

@@ -1,14 +1,17 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 
 import type { BulletinPost } from '../types'
 import { useAuthStore } from '../store/authStore'
 import { usePostStore } from '../store/postStore'
+
 export default function ComposePostPage() {
   const [category, setCategory] = useState('Community news')
   const [title, setTitle] = useState('')
   const [summary, setSummary] = useState('')
-  const [image, setImage] = useState('')
+  const [imageFile, setImageFile] = useState<File | null>(null)
+  const [imagePreview, setImagePreview] = useState('')
+  const imagePreviewUrl = useRef('')
   const [body, setBody] = useState('')
   const [pdfFile, setPdfFile] = useState<File | null>(null)
   const [error, setError] = useState('')
@@ -16,6 +19,11 @@ export default function ComposePostPage() {
   const isAdmin = useAuthStore((state) => Boolean(state.user?.has_organisation))
   const createPost = usePostStore((state) => state.createPost)
   const uploadPdf = usePostStore((state) => state.uploadPdf)
+  const uploadImage = usePostStore((state) => state.uploadImage)
+
+  useEffect(() => () => {
+    if (imagePreviewUrl.current) URL.revokeObjectURL(imagePreviewUrl.current)
+  }, [])
 
 
   async function submitPost(event: FormEvent<HTMLFormElement>) {
@@ -24,6 +32,11 @@ export default function ComposePostPage() {
 
     if (pdfFile && (pdfFile.type !== 'application/pdf' || pdfFile.size > 2 * 1024 * 1024)) {
       setError('Choose a PDF file no larger than 2 MB.')
+      return
+    }
+
+    if (imageFile && (!imageFile.type.startsWith('image/') || imageFile.size > 5 * 1024 * 1024)) {
+      setError('Choose an image no larger than 5 MB.')
       return
     }
 
@@ -44,6 +57,16 @@ export default function ComposePostPage() {
       }
     }
 
+    let imageUrl = ''
+    if (imageFile) {
+      try {
+        ({ image_url: imageUrl } = await uploadImage(imageFile))
+      } catch (uploadError) {
+        setError(uploadError instanceof Error ? uploadError.message : 'The image could not be uploaded.')
+        return
+      }
+    }
+
     const paragraphs = body.split(/\n\s*\n/).map((paragraph) => paragraph.trim()).filter(Boolean)
     const organization = 'Sample Organization'
     const initials ="SO"
@@ -55,8 +78,8 @@ export default function ComposePostPage() {
       title: title.trim(),
       summary: summary.trim(),
       published: 'Just now',
-      image: image.trim() || 'https://images.unsplash.com/photo-1559027615-cd4628902d4a?auto=format&fit=crop&w=1400&q=85',
-      imageAlt: 'Community members meeting together',
+      image_url: imageUrl,
+      imageAlt: imageUrl ? 'Uploaded community update image' : '',
       paragraphs,
       isOrganizationPost: true,
       attachment,
@@ -107,9 +130,36 @@ export default function ComposePostPage() {
         <label className="compose-field">Full update
           <textarea value={body} onChange={(event) => setBody(event.target.value)} rows={8} placeholder="Add details, dates, locations and useful next steps. Separate paragraphs with a blank line." required />
         </label>
-        <label className="compose-field">Image URL <span className="compose-optional">OPTIONAL</span>
-          <input type="url" value={image} onChange={(event) => setImage(event.target.value)} placeholder="https://..." />
-          <span className="compose-hint">Use an image you have permission to share. A bulletin image is used if left blank.</span>
+        <label className="compose-field">Upload Image <span className="compose-optional">OPTIONAL</span>
+          <input
+            type="file"
+            accept="image/*"
+            onChange={async (event) => {
+              const file = event.target.files?.[0] ?? null
+              setError('')
+              if (file && (!file.type.startsWith('image/') || file.size > 5 * 1024 * 1024)) {
+                if (imagePreviewUrl.current) URL.revokeObjectURL(imagePreviewUrl.current)
+                imagePreviewUrl.current = ''
+                setImagePreview('')
+                setImageFile(null)
+                setError('Choose an image no larger than 5 MB.')
+                event.target.value = ''
+                return
+              }
+              if (imagePreviewUrl.current) URL.revokeObjectURL(imagePreviewUrl.current)
+              imagePreviewUrl.current = file ? URL.createObjectURL(file) : ''
+              setImagePreview(imagePreviewUrl.current)
+              setImageFile(file)
+            }}
+          />
+          <span className="compose-hint">Image file, up to 5 MB. Leave blank to publish without an image.</span>
+          {imageFile && <span className="compose-file-name">Selected: {imageFile.name} <button type="button" onClick={() => {
+            if (imagePreviewUrl.current) URL.revokeObjectURL(imagePreviewUrl.current)
+            imagePreviewUrl.current = ''
+            setImagePreview('')
+            setImageFile(null)
+          }}>Remove</button></span>}
+          {imagePreview && <img className="compose-image-preview" src={imagePreview} alt="Selected image preview" />}
         </label>
         <label className="compose-field compose-pdf-field">Attach a PDF <span className="compose-optional">OPTIONAL</span>
           <input

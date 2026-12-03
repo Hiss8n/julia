@@ -11,17 +11,18 @@ export default function PostPage() {
   const getPost = usePostStore((state) => state.getPost)
   const updatePost = usePostStore((state) => state.updatePost)
   const deletePost = usePostStore((state) => state.deletePost)
+  const uploadImage = usePostStore((state) => state.uploadImage)
   const post = usePostStore((state) => state.posts.find((item) => item.id === postId) ?? null)
   const [loadedPostId, setLoadedPostId] = useState<string | null>(null)
   const isLoading = Boolean(postId && !post && loadedPostId !== postId)
   const [isEditing, setIsEditing] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
+  const [imageFile, setImageFile] = useState<File | null>(null)
   const [error, setError] = useState('')
   const [draft, setDraft] = useState({
     title: '',
     category: '',
     summary: '',
-    image: '',
     imageAlt: '',
     paragraphs: '',
   })
@@ -56,10 +57,10 @@ export default function PostPage() {
       title: currentPost.title,
       category: currentPost.category,
       summary: currentPost.summary,
-      image: currentPost.image,
       imageAlt: currentPost.imageAlt,
       paragraphs: currentPost.paragraphs.join('\n\n'),
     })
+    setImageFile(null)
     setError('')
     setIsEditing(true)
   }
@@ -69,11 +70,16 @@ export default function PostPage() {
     setIsSaving(true)
     setError('')
     try {
+      if (imageFile && (!imageFile.type.startsWith('image/') || imageFile.size > 5 * 1024 * 1024)) {
+        setError('Choose an image no larger than 5 MB.')
+        return
+      }
+      const imageUrl = imageFile ? (await uploadImage(imageFile)).image_url : currentPost.image_url
       const updates: Partial<Omit<BulletinPost, 'id'>> = {
         title: draft.title.trim(),
         category: draft.category.trim(),
         summary: draft.summary.trim(),
-        image: draft.image.trim(),
+        image_url: imageUrl,
         imageAlt: draft.imageAlt.trim(),
         paragraphs: draft.paragraphs.split(/\n\s*\n/).map((paragraph) => paragraph.trim()).filter(Boolean),
       }
@@ -131,11 +137,12 @@ export default function PostPage() {
             <label className="compose-field">Summary
               <textarea value={draft.summary} onChange={(event) => setDraft({ ...draft, summary: event.target.value })} required />
             </label>
-            <label className="compose-field">Image URL
-              <input type="url" value={draft.image} onChange={(event) => setDraft({ ...draft, image: event.target.value })} required />
+            <label className="compose-field">Replace image <span className="compose-optional">OPTIONAL · IMAGE UP TO 5 MB</span>
+              <input type="file" accept="image/*" onChange={(event) => setImageFile(event.target.files?.[0] ?? null)} />
+              {imageFile && <span className="compose-file-name">Selected: {imageFile.name} <button type="button" onClick={() => setImageFile(null)}>Remove</button></span>}
             </label>
             <label className="compose-field">Image description
-              <input value={draft.imageAlt} onChange={(event) => setDraft({ ...draft, imageAlt: event.target.value })} required />
+              <input value={draft.imageAlt} onChange={(event) => setDraft({ ...draft, imageAlt: event.target.value })} />
             </label>
             <label className="compose-field">Post content
               <textarea value={draft.paragraphs} onChange={(event) => setDraft({ ...draft, paragraphs: event.target.value })} rows={8} required />
@@ -148,7 +155,7 @@ export default function PostPage() {
           </form>}
           {!isEditing && error && <p className="compose-error" role="alert">{error}</p>}
         </div>}
-        <figure className="article-figure"><img src={post.image} alt={post.imageAlt} /><figcaption>{post.imageAlt} <span>•</span> Illustrative image</figcaption></figure>
+        {post.image_url?.trim() && <figure className="article-figure"><img src={post.image_url} alt={post.imageAlt} />{post.imageAlt && <figcaption>{post.imageAlt} <span>•</span> Illustrative image</figcaption>}</figure>}
         <div className="article-body">
           <p className="article-disclaimer">{post.isCommunityPost ? 'COMMUNITY SUBMITTED' : 'SAMPLE CONTENT'} <span>•</span> {post.isCommunityPost ? `This post was shared by a community member and has not been verified by ${post.organization}.` : `This is a demonstration post, not an official notice from ${post.organization}.`}</p>
           {post.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
